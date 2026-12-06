@@ -1,0 +1,15 @@
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+*.db
+*.sqlite
+*.sqlite3
+data/raw/*
+data/bronze/*
+data/silver/*
+data/gold/*
+!.gitkeep
+!data/gold/mart_indicadores_macro.csv

@@ -1,0 +1,51 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bcrp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bcrp_db}
+      POSTGRES_USER: ${POSTGRES_USER:-bcrp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-BcrpLocal_2026}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-bcrp_user} -d $${POSTGRES_DB:-bcrp_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    container_name: bcrp_airflow
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-bcrp_db}
+      POSTGRES_USER: ${POSTGRES_USER:-bcrp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-BcrpLocal_2026}
+      BCRP_BASE_URL: ${BCRP_BASE_URL:-https://estadisticas.bcrp.gob.pe/estadisticas/series/api}
+      BCRP_START_DATE: ${BCRP_START_DATE:-2003-9}
+      BCRP_END_DATE: ${BCRP_END_DATE:-2026-10}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./:/opt/airflow/project
+    command: standalone
+    mem_limit: 1800m
+
+volumes:
+  postgres_data:
